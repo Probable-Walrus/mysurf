@@ -1,0 +1,407 @@
+# Changes to the timer's source, made when the pack is built. After a game update the timer must still load, so it no
+# longer uses numbers that are only right for one build of the game. What the game names is asked by name; what is found
+# by a pattern of bytes is optional; the rest is cut (ladder state in checkpoints, bot footsteps, trigger filters for zones).
+#
+# "@@ file", then blocks: "<<<" (and a count if the text occurs more than once), old text, "===", new text, ">>>".
+
+@@ include/shavit/physicsuntouch.inc
+# Touches are handled inside movement when the game's function for it is found, and in the server's frames, as the game does by itself, when not.
+<<<
+	if (!PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "PhysicsCheckForEntityUntouch"))
+	{
+		SetFailState("Failed to get PhysicsCheckForEntityUntouch");
+	}
+
+	gH_PhysicsCheckForEntityUntouch = EndPrepSDKCall();
+===
+	if (PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "PhysicsCheckForEntityUntouch"))
+	{
+		gH_PhysicsCheckForEntityUntouch = EndPrepSDKCall();
+	}
+>>>
+<<<
+	if (GetCheckUntouch(client))
+===
+	if (gH_PhysicsCheckForEntityUntouch != null && GetCheckUntouch(client))
+>>>
+
+@@ shavit-core.sp
+# The buttons a map has switched off are read by name (see the build tool), so their place inside the player isn't looked for.
+<<<
+int gI_Offset_m_afButtonDisabled = 0;
+===
+>>>
+<<<
+	Address buttonsSig = gamedataConf.GetMemSig("CBasePlayer->m_afButtonDisabled");
+ 	if (buttonsSig == Address_Null)
+ 	{
+ 		SetFailState("Couldn't find signature of CBasePlayer->m_afButtonDisabled");
+ 	}
+ 
+ 	int instr = LoadFromAddress(buttonsSig, NumberType_Int32);
+ 	gI_Offset_m_afButtonDisabled = instr >> 16;
+===
+>>>
+
+@@ shavit-zones.sp
+<<<
+int gI_Offset_m_afButtonDisabled = 0;
+===
+>>>
+<<<
+Handle gH_PassesTriggerFilters = null;
+===
+>>>
+# Clearing what the player touches is optional. Whether a map trigger's filter lets the player pass is no longer asked: the filter's function is found by its number in a table.
+<<<
+	if (!PrepSDKCall_SetFromConf(hGameData, SDKConf_Signature, "PhysicsRemoveTouchedList"))
+	{
+		SetFailState("Failed to find \"PhysicsRemoveTouchedList\" signature!");
+	}
+
+	if (gEV_Type != Engine_CSGO)
+	{
+		PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
+	}
+
+	gH_PhysicsRemoveTouchedList = EndPrepSDKCall();
+
+	if (!gH_PhysicsRemoveTouchedList)
+	{
+		SetFailState("Failed to create sdkcall to \"PhysicsRemoveTouchedList\"!");
+	}
+
+	StartPrepSDKCall(SDKCall_Entity);
+
+	if (!PrepSDKCall_SetFromConf(hGameData, SDKConf_Virtual, "CBaseTrigger::PassesTriggerFilters"))
+	{
+		SetFailState("Failed to find \"CBaseTrigger::PassesTriggerFilters\" offset!");
+	}
+
+	PrepSDKCall_SetReturnInfo(SDKType_Bool, SDKPass_Plain);
+	PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
+
+	if (!(gH_PassesTriggerFilters = EndPrepSDKCall()))
+	{
+		SetFailState("Failed to create sdkcall to \"CBaseTrigger::PassesTriggerFilters\"!");
+	}
+
+	Address buttonsSig = hGameData.GetMemSig("CBasePlayer->m_afButtonDisabled");
+ 	int instr = LoadFromAddress(buttonsSig, NumberType_Int32);
+ 	// The lowest two bytes are the beginning of a `mov`.
+ 	// The offset is 100% definitely totally always 16-bit.
+ 	gI_Offset_m_afButtonDisabled = instr >> 16;
+===
+	if (PrepSDKCall_SetFromConf(hGameData, SDKConf_Signature, "PhysicsRemoveTouchedList"))
+	{
+		if (gEV_Type != Engine_CSGO)
+		{
+			PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
+		}
+
+		gH_PhysicsRemoveTouchedList = EndPrepSDKCall();
+	}
+>>>
+<<<
+	SDKCall(gH_PhysicsRemoveTouchedList, client);
+===
+	if (gH_PhysicsRemoveTouchedList != null)
+	{
+		SDKCall(gH_PhysicsRemoveTouchedList, client);
+	}
+>>>
+<<< 2
+		if (!(gA_ZoneCache[zone].iFlags & ZF_FilterIgnore || SDKCall(gH_PassesTriggerFilters, entity, other)))
+		{
+			return;
+		}
+===
+>>>
+
+@@ shavit-misc.sp
+# The run speed is set where the game keeps it, by name. Spawn points are left to the game: with one player they are never taken.
+<<<
+	int iOffset;
+
+===
+>>>
+<<<
+	else
+	{
+		if ((iOffset = GameConfGetOffset(hGameData, "CCSPlayer::GetPlayerMaxSpeed")) == -1)
+		{
+			SetFailState("Couldn't get the offset for \"CCSPlayer::GetPlayerMaxSpeed\" - make sure your gamedata is updated!");
+		}
+
+		gH_GetPlayerMaxSpeed = DHookCreate(iOffset, HookType_Entity, ReturnType_Float, ThisPointer_CBaseEntity, CCSPlayer__GetPlayerMaxSpeed);
+	}
+
+	if ((iOffset = GameConfGetOffset(hGameData, "CGameRules::IsSpawnPointValid")) != -1)
+	{
+		gH_IsSpawnPointValid = new DynamicHook(iOffset, HookType_GameRules, ReturnType_Bool, ThisPointer_Ignore);
+		gH_IsSpawnPointValid.AddParam(HookParamType_CBaseEntity);
+		gH_IsSpawnPointValid.AddParam(HookParamType_CBaseEntity);
+	}
+	else
+	{
+		SetFailState("Couldn't get the offset for \"CGameRules::IsSpawnPointValid\" - make sure your gamedata is updated!");
+	}
+
+===
+>>>
+<<<
+	gH_IsSpawnPointValid.HookGamerules(Hook_Post, Hook_IsSpawnPointValid);
+
+===
+>>>
+<<<
+public MRESReturn CCSPlayer__GetPlayerMaxSpeed(int pThis, DHookReturn hReturn)
+{
+	if(!gCV_StaticPrestrafe.BoolValue || !IsValidClient(pThis, true))
+	{
+		return MRES_Ignored;
+	}
+
+	hReturn.Value = Shavit_GetStyleSettingFloat(gI_Style[pThis], "runspeed");
+
+	return MRES_Override;
+}
+===
+public void LocalSurf_RunSpeed(int client)
+{
+	if (gCV_StaticPrestrafe.BoolValue && IsPlayerAlive(client))
+	{
+		SetEntPropFloat(client, Prop_Data, "m_flMaxspeed", Shavit_GetStyleSettingFloat(gI_Style[client], "runspeed"));
+	}
+}
+>>>
+<<<
+		if(gH_GetPlayerMaxSpeed != null)
+		{
+			DHookEntity(gH_GetPlayerMaxSpeed, true, client);
+		}
+===
+		SDKHook(client, SDKHook_PreThinkPost, LocalSurf_RunSpeed);
+>>>
+
+@@ shavit-checkpoints.sp
+# A checkpoint no longer keeps where the player last stood on a ladder: those four values have no name in the game.
+<<<
+int gI_Offset_m_lastStandingPos = 0;
+int gI_Offset_m_ladderSurpressionTimer = 0;
+int gI_Offset_m_lastLadderNormal = 0;
+int gI_Offset_m_lastLadderPos = 0;
+int gI_Offset_m_afButtonDisabled = 0;
+int gI_Offset_m_afButtonForced = 0;
+===
+>>>
+<<<
+	if (gEV_Type == Engine_CSS)
+	{
+
+		if ((gI_Offset_m_lastStandingPos = GameConfGetOffset(hGameData, "CCSPlayer::m_lastStandingPos")) == -1)
+		{
+			SetFailState("Couldn't get the offset for \"CCSPlayer::m_lastStandingPos\"!");
+		}
+
+		if ((gI_Offset_m_ladderSurpressionTimer = GameConfGetOffset(hGameData, "CCSPlayer::m_ladderSurpressionTimer")) == -1)
+		{
+			SetFailState("Couldn't get the offset for \"CCSPlayer::m_ladderSurpressionTimer\"!");
+		}
+
+		if ((gI_Offset_m_lastLadderNormal = GameConfGetOffset(hGameData, "CCSPlayer::m_lastLadderNormal")) == -1)
+		{
+			SetFailState("Couldn't get the offset for \"CCSPlayer::m_lastLadderNormal\"!");
+		}
+
+		if ((gI_Offset_m_lastLadderPos = GameConfGetOffset(hGameData, "CCSPlayer::m_lastLadderPos")) == -1)
+		{
+			SetFailState("Couldn't get the offset for \"CCSPlayer::m_lastLadderPos\"!");
+		}
+	}
+
+	Address buttonsSig = hGameData.GetMemSig("CBasePlayer->m_afButtonDisabled");
+ 	if (buttonsSig == Address_Null)
+ 	{
+ 		SetFailState("Couldn't find signature of CBasePlayer->m_afButtonDisabled");
+ 	}
+ 
+ 	int instr = LoadFromAddress(buttonsSig, NumberType_Int32);
+ 	// The lowest two bytes are the beginning of a `mov`.
+ 	// The offset is 100% definitely totally always 16-bit.
+ 	gI_Offset_m_afButtonDisabled = instr >> 16;
+ 	gI_Offset_m_afButtonForced = gI_Offset_m_afButtonDisabled + 4;
+ 
+===
+>>>
+<<<
+		GetEntDataVector(target, gI_Offset_m_lastStandingPos, cpcache.m_lastStandingPos);
+		cpcache.m_ladderSurpressionTimer[0] = GetEntDataFloat(target, gI_Offset_m_ladderSurpressionTimer + 4);
+		cpcache.m_ladderSurpressionTimer[1] = GetEntDataFloat(target, gI_Offset_m_ladderSurpressionTimer + 8) - GetGameTime();
+		GetEntDataVector(target, gI_Offset_m_lastLadderNormal, cpcache.m_lastLadderNormal);
+		GetEntDataVector(target, gI_Offset_m_lastLadderPos, cpcache.m_lastLadderPos);
+===
+>>>
+<<<
+		SetEntDataVector(client, gI_Offset_m_lastStandingPos,           cpcache.m_lastStandingPos);
+		SetEntDataFloat(client, gI_Offset_m_ladderSurpressionTimer + 4, cpcache.m_ladderSurpressionTimer[0]);
+		SetEntDataFloat(client, gI_Offset_m_ladderSurpressionTimer + 8, cpcache.m_ladderSurpressionTimer[1] + GetGameTime());
+		SetEntDataVector(client, gI_Offset_m_lastLadderNormal,          cpcache.m_lastLadderNormal);
+		SetEntDataVector(client, gI_Offset_m_lastLadderPos,             cpcache.m_lastLadderPos);
+===
+>>>
+
+@@ shavit-replay-playback.sp
+# Replay bots work without the two places in the game that keep it from adding and removing bots by itself.
+<<<
+
+void LoadDHooks()
+{
+	int iOffset;
+	GameData gamedata = new GameData("shavit.games");
+===
+
+// LocalSurf: when the game's own bot bookkeeping can't be switched off, because its place in the game wasn't found, it is
+// kept in step instead: it is told to want exactly the bots that are there.
+bool gB_OwnQuota;
+
+void LocalSurf_Quota(int leaving)
+{
+	if (!gB_OwnQuota)
+	{
+		return;
+	}
+
+	int bots = 0;
+
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (i != leaving && IsClientConnected(i) && IsFakeClient(i) && !IsClientSourceTV(i))
+		{
+			bots++;
+		}
+	}
+
+	FindConVar("bot_quota").IntValue = bots;
+
+	if (bot_join_after_player != null)
+	{
+		bot_join_after_player.BoolValue = false;
+	}
+}
+
+int LocalSurf_Places(int team)
+{
+	int places = 0, ent = -1;
+
+	while ((ent = FindEntityByClassname(ent, team == 2 ? "info_player_terrorist" : "info_player_counterterrorist")) != -1)
+	{
+		places++;
+	}
+
+	return places;
+}
+
+void LoadDHooks()
+{
+	GameData gamedata = new GameData("shavit.games");
+>>>
+<<<
+	if (!DHookSetFromConf(gH_MaintainBotQuota, gamedata, SDKConf_Signature, "BotManager::MaintainBotQuota"))
+	{
+		SetFailState("Failed to get address for BotManager::MaintainBotQuota");
+	}
+
+	gH_MaintainBotQuota.Enable(Hook_Pre, Detour_MaintainBotQuota);
+===
+	if (DHookSetFromConf(gH_MaintainBotQuota, gamedata, SDKConf_Signature, "BotManager::MaintainBotQuota"))
+	{
+		gH_MaintainBotQuota.Enable(Hook_Pre, Detour_MaintainBotQuota);
+	}
+	else
+	{
+		gB_OwnQuota = true;
+	}
+>>>
+# Only the Linux server has this one. Nothing to report.
+<<<
+				LogError("Failed to get address for CGameServer::UpdateHibernationState");
+===
+				delete gH_UpdateHibernationState;
+>>>
+<<<
+			SetFailState("Failed to get address for CCSGameRules::TeamFull");
+===
+			delete gH_TeamFull;
+>>>
+# No footsteps for replay bots: the function is found by its number in a table.
+<<<
+	if ((iOffset = GameConfGetOffset(gamedata, "CBasePlayer::UpdateStepSound")) != -1)
+	{
+		gH_UpdateStepSound = new DynamicHook(iOffset, HookType_Entity, ReturnType_Void, ThisPointer_CBaseEntity);
+		gH_UpdateStepSound.AddParam(HookParamType_ObjectPtr);
+		gH_UpdateStepSound.AddParam(HookParamType_VectorPtr);
+		gH_UpdateStepSound.AddParam(HookParamType_VectorPtr);
+	}
+	else
+	{
+		LogError("Couldn't get the offset for \"CBasePlayer::UpdateStepSound\" - make sure your gamedata is updated!");
+	}
+
+===
+>>>
+<<<
+public void OnForcedConVarChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	char sName[32];
+	convar.GetName(sName, 32);
+===
+public void OnForcedConVarChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	char sName[32];
+	convar.GetName(sName, 32);
+
+	if (gB_OwnQuota && StrEqual(sName, "bot_quota"))
+	{
+		return;
+	}
+>>>
+<<<
+public void OnMapEnd()
+{
+	gB_CanUpdateReplayClient = false;
+===
+public void OnMapEnd()
+{
+	gB_CanUpdateReplayClient = false;
+
+	if (gB_OwnQuota)
+	{
+		FindConVar("bot_quota").IntValue = 0;
+	}
+>>>
+# A team is full when the map has no more places to start for it. Then the bot joins the other one.
+<<<
+		ServerCommand("bot_add %s", gCV_DefaultTeam.IntValue == 2 ? "t" : "ct");
+		ServerExecute(); // actually execute it...
+===
+		int team = gCV_DefaultTeam.IntValue == 2 ? 2 : 3;
+
+		if (gH_TeamFull == null && GetTeamClientCount(team) >= LocalSurf_Places(team))
+		{
+			team = 5 - team;
+		}
+
+		ServerCommand("bot_add %s", team == 2 ? "t" : "ct");
+		ServerExecute(); // actually execute it...
+		LocalSurf_Quota(0);
+>>>
+<<<
+public void OnClientDisconnect(int client)
+{
+===
+public void OnClientDisconnect(int client)
+{
+	LocalSurf_Quota(client);
+
+>>>

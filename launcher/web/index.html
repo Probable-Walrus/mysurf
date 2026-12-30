@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="surf-token" content="{{token}}">
+<title>MySurf</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="app">
+  <div id="glow" aria-hidden="true"></div>
+  <header class="dock">
+    <div id="picture"></div>
+    <div class="bartop"><button type="button" id="analytics" data-act="analytics"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2.200"/><circle cx="19" cy="5" r="2.200"/><path d="M7.500 19H16a3.500 3.500 0 000-7H8a3.500 3.500 0 010-7h8.500"/></svg>Analytics</button><div id="srv"></div><button type="button" id="theme" data-act="theme" aria-label="Switch theme"><svg class="sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><svg class="moon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 14.200A8.500 8.500 0 119.800 3.500a6.800 6.800 0 0010.700 10.700z"/></svg></button><button type="button" id="gear" data-act="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.400 15a1.650 1.650 0 00.330 1.820l.060.060a2 2 0 11-2.830 2.830l-.060-.060a1.650 1.650 0 00-2.800 1.170V21a2 2 0 11-4 0v-.090A1.650 1.650 0 007.260 19.700l-.060.060a2 2 0 11-2.830-2.830l.060-.060A1.650 1.650 0 003.100 14H3a2 2 0 110-4h.090A1.650 1.650 0 004.300 7.200l-.060-.060a2 2 0 112.830-2.830l.060.060A1.650 1.650 0 0010 3.100V3a2 2 0 114 0v.090a1.650 1.650 0 002.800 1.170l.060-.060a2 2 0 112.830 2.830l-.060.060A1.650 1.650 0 0020.900 10H21a2 2 0 110 4h-.090a1.650 1.650 0 00-1.510 1z"/></svg></button></div>
+    <div id="info"></div>
+    <div class="acts"><div id="launch"></div><button type="button" class="rnd" data-act="random"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h3.5c1.6 0 3-.8 3.9-2.1l5.2-7.8A4.700 4.700 0 0118.500 6H22M18.500 2.500L22 6l-3.500 3.500M2 6h3.500c1.600 0 3 .8 3.900 2.100l.6.900M14 15l.6.900A4.700 4.700 0 0018.500 18H22M18.500 14.500L22 18l-3.500 3.500"/></svg>Random map</button><span class="row" id="mine"></span></div>
+  </header>
+  <div class="find">
+    <div class="line1"><svg class="mag" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><div id="ghost" aria-hidden="true"></div><input id="q" type="search" placeholder="Type a map name" aria-label="Type a map name. Tab completes it, Enter launches it." autocomplete="off" spellcheck="false" autofocus></div>
+    <div class="bar2"><div id="tabs"></div><div id="filters"></div><span class="count" id="count" role="status"></span></div>
+  </div>
+  <main id="wall"></main>
+</div>
+<div id="runs" role="region" aria-label="Analytics" hidden></div>
+<aside id="settings" aria-label="Settings" hidden></aside>
+<div id="overlay" role="dialog" aria-modal="true" aria-label="MySurf" hidden></div>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>

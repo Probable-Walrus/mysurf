@@ -1,0 +1,35 @@
+-- What the surf timer runs on a new SQLite database, from its sql-create-tables-and-migrations.sp (GPL-3.0),
+-- commit 71e4beb680407870239c9fd889ac5d29d527536d, with an empty table prefix. Tables first, then migrations that touch zones or times.
+CREATE TABLE IF NOT EXISTS `users` (`auth` INT NOT NULL PRIMARY KEY, `name` VARCHAR(32), `ip` INT, `firstlogin` INTEGER NOT NULL DEFAULT -1, `lastlogin` INTEGER NOT NULL DEFAULT -1, `points` FLOAT NOT NULL DEFAULT 0, `playtime` FLOAT NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS `migrations` (`code` TINYINT NOT NULL, PRIMARY KEY (`code`));
+CREATE TABLE IF NOT EXISTS `chat` (`auth` INT NOT NULL, `name` INT NOT NULL DEFAULT 0, `ccname` VARCHAR(128), `message` INT NOT NULL DEFAULT 0, `ccmessage` VARCHAR(16), `ccaccess` INT NOT NULL DEFAULT 0, PRIMARY KEY (`auth`), CONSTRAINT `ch_auth` FOREIGN KEY (`auth`) REFERENCES `users` (`auth`) ON UPDATE CASCADE ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS `maptiers` (`map` VARCHAR(255) NOT NULL, `tier` INT NOT NULL DEFAULT 1, `maxvelocity` FLOAT NOT NULL DEFAULT 3500.0, PRIMARY KEY (`map`)) ;
+CREATE TABLE IF NOT EXISTS `styleplaytime` (`auth` INT NOT NULL, `style` TINYINT NOT NULL, `playtime` FLOAT NOT NULL, PRIMARY KEY (`auth`, `style`));
+CREATE TABLE IF NOT EXISTS `playertimes` (`id` INTEGER PRIMARY KEY, `style` TINYINT NOT NULL DEFAULT 0, `track` TINYINT NOT NULL DEFAULT 0, `time` FLOAT NOT NULL, `auth` INT NOT NULL, `map` VARCHAR(255) NOT NULL, `points` FLOAT NOT NULL DEFAULT 0, `jumps` INT, `date` INT, `strafes` INT, `sync` FLOAT, `perfs` FLOAT DEFAULT 0, `completions` SMALLINT DEFAULT 1, `startvel` FLOAT NOT NULL, `endvel` FLOAT NOT NULL, CONSTRAINT `pt_auth` FOREIGN KEY (`auth`) REFERENCES `users` (`auth`) ON UPDATE RESTRICT ON DELETE RESTRICT);
+CREATE TABLE IF NOT EXISTS `stagetimes` (`id` INTEGER PRIMARY KEY, `style` TINYINT NOT NULL DEFAULT 0, `track` TINYINT NOT NULL DEFAULT 0, `stage` TINYINT NOT NULL, `time` FLOAT NOT NULL, `auth` INT NOT NULL, `map` VARCHAR(255) NOT NULL, `points` FLOAT NOT NULL DEFAULT 0, `jumps` INT, `date` INT, `strafes` INT, `sync` FLOAT, `perfs` FLOAT DEFAULT 0, `completions` SMALLINT DEFAULT 1, `startvel` FLOAT NOT NULL, `endvel` FLOAT NOT NULL, CONSTRAINT `st_auth` FOREIGN KEY (`auth`) REFERENCES `users` (`auth`) ON UPDATE RESTRICT ON DELETE RESTRICT);
+CREATE TABLE IF NOT EXISTS `cpwrs` (`style` TINYINT NOT NULL, `track` TINYINT NOT NULL DEFAULT 0, `map` VARCHAR(255) NOT NULL, `checkpoint` TINYINT NOT NULL, `auth` INT NOT NULL, `time` FLOAT NOT NULL,  `stage_time` FLOAT NOT NULL, `attempts` SMALLINT NOT NULL, PRIMARY KEY (`style`, `track`, `map`, `checkpoint`)) ;
+CREATE TABLE IF NOT EXISTS `cptimes` (`style` TINYINT NOT NULL, `track` TINYINT NOT NULL DEFAULT 0, `map` VARCHAR(255) NOT NULL, `checkpoint` TINYINT NOT NULL, `auth` INT NOT NULL, `time` FLOAT NOT NULL, `stage_time` FLOAT NOT NULL, `attempts` SMALLINT NOT NULL, PRIMARY KEY (`style`, `track`, `auth`, `map`, `checkpoint`)) ;
+CREATE TABLE IF NOT EXISTS `mapzones` (`id` INTEGER PRIMARY KEY, `map` VARCHAR(255) NOT NULL, `type` INT, `corner1_x` FLOAT, `corner1_y` FLOAT, `corner1_z` FLOAT, `corner2_x` FLOAT, `corner2_y` FLOAT, `corner2_z` FLOAT, `destination_x` FLOAT NOT NULL DEFAULT 0, `destination_y` FLOAT NOT NULL DEFAULT 0, `destination_z` FLOAT NOT NULL DEFAULT 0, `track` INT NOT NULL DEFAULT 0, `flags` INT NOT NULL DEFAULT 0, `data` INT NOT NULL DEFAULT 0, `speedlimit` TINYINT NOT NULL DEFAULT 1, `form` TINYINT, `target` VARCHAR(63));
+CREATE TABLE IF NOT EXISTS `startpositions` (`auth` INTEGER NOT NULL, `track` TINYINT NOT NULL, `stage` TINYINT NOT NULL, `map` VARCHAR(255) NOT NULL, `pos_x` FLOAT, `pos_y` FLOAT, `pos_z` FLOAT, `ang_x` FLOAT, `ang_y` FLOAT, `ang_z` FLOAT, `angles_only` BOOL, PRIMARY KEY (`auth`, `track`, `map`)) ;
+ALTER TABLE `playertimes` CHANGE COLUMN `date` `date` INT;
+ALTER TABLE `mapzones` ADD COLUMN `flags` INT NULL AFTER `track`, ADD COLUMN `data` INT NULL AFTER `flags`;
+ALTER TABLE `playertimes` ADD COLUMN `completions` SMALLINT DEFAULT 1 AFTER `perfs`;
+ALTER TABLE `playertimes` ADD COLUMN `exact_time_int` INT NOT NULL DEFAULT 0;
+UPDATE `playertimes` SET completions = completions - 1 WHERE completions > 1;
+ALTER TABLE `mapzones` ADD COLUMN `prebuilt` BOOL;
+ALTER TABLE `playertimes` ADD COLUMN `points_calced_from` FLOAT NOT NULL DEFAULT 0;
+ALTER TABLE `playertimes` DROP COLUMN `points_calced_from`;
+ALTER TABLE `mapzones` ADD COLUMN `form` TINYINT;
+ALTER TABLE `mapzones` ADD COLUMN `target` VARCHAR(63);
+ALTER TABLE `mapzones` ADD COLUMN `speedlimit` TINYINT NOT NULL DEFAULT 3;
+ALTER TABLE `playertimes` ADD COLUMN `startvel` FLOAT NOT NULL DEFAULT 0.0, ADD COLUMN `endvel` FLOAT NOT NULL DEFAULT 0.0;
+UPDATE `mapzones` SET speedlimit = 3 WHERE speedlimit = 1;
+UPDATE playertimes SET time = %.9f WHERE id = %d;
+ALTER TABLE `maptiers` ADD COLUMN `maxvelocity` FLOAT NOT NULL DEFAULT 3500.0;
+ALTER TABLE `playertimes` ADD CONSTRAINT `pt_auth` FOREIGN KEY (`auth`) REFERENCES `users` (`auth`) ON UPDATE CASCADE ON DELETE CASCADE;
+ALTER TABLE `playertimes` DROP FOREIGN KEY `pt_auth`;
+ALTER TABLE `playertimes` ADD CONSTRAINT `pt_auth` FOREIGN KEY (`auth`) REFERENCES `users` (`auth`) ON UPDATE RESTRICT ON DELETE RESTRICT;
+ALTER TABLE `playertimes` DROP CONSTRAINT `pt_auth`;
+UPDATE `maptiers` SET map = LOWER(map);
+UPDATE `mapzones` SET map = LOWER(map);
+UPDATE `playertimes` SET map = LOWER(map);
